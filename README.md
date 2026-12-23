@@ -1,8 +1,19 @@
-# Jam Digital ESP32
+<img src="docs/gambar/kepala.png" width="100%" alt="Jam Digital, jam meja OLED dengan karakter animasi dan panel web">
 
 Jam meja berbasis ESP32 dengan layar OLED, karakter animasi Dasai Mochi, dan panel web untuk mengatur semuanya dari HP atau laptop.
 
-![Panel web jam digital](docs/gambar/panel-mochi.png)
+## Tampilan
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/gambar/panel-mochi.png" alt="Dasai Mochi"><br><b>Dasai Mochi</b></td>
+    <td width="50%" align="center"><img src="docs/gambar/panel-waktu.png" alt="Waktu"><br><b>Waktu</b></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/gambar/panel-tampilan.png" alt="Layar OLED"><br><b>Layar OLED</b></td>
+    <td width="50%" align="center"><img src="docs/gambar/panel-perangkat.png" alt="Perangkat"><br><b>Perangkat</b></td>
+  </tr>
+</table>
 
 > Gambar panel diambil dari mode simulasi dengan data contoh, bukan dari perangkat asli.
 
@@ -14,11 +25,13 @@ Jam meja berbasis ESP32 dengan layar OLED, karakter animasi Dasai Mochi, dan pan
 - **Panel web:** mengatur waktu, tampilan, WiFi, dan akun, serta melihat isi layar OLED secara langsung.
 - **Pembaruan lewat WiFi (OTA):** dinyalakan dari panel hanya saat diperlukan.
 
-| Waktu | Layar OLED |
+## Teknologi
+
+| Bagian | Dipakai |
 |---|---|
-| ![Pengaturan waktu](docs/gambar/panel-waktu.png) | ![Pengaturan layar OLED](docs/gambar/panel-tampilan.png) |
-| **Perangkat** | |
-| ![Informasi perangkat](docs/gambar/panel-perangkat.png) | |
+| Firmware | C++ (Arduino, PlatformIO) |
+| Web server | ESPAsyncWebServer, LittleFS |
+| Panel web | Alpine.js, Tailwind CSS |
 
 ## Perangkat keras
 

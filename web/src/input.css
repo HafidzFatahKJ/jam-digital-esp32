@@ -523,3 +523,8 @@ body {
 }
 
 
+
+/* Kotak pilihan di samping label: lebarnya mengikuti isi */
+@media (min-width: 640px) {
+  select.nb-input { width: auto; }
+}
