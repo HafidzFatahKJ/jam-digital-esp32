@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ESP32 Control Panel</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <script defer src="alpine.min.js"></script>
+</head>
+<body class="min-h-screen antialiased bg-[#1a1b26] text-[#c0caf5]">
+<div x-data="app" x-cloak class="min-h-screen flex flex-col justify-between">
+
+  <!-- ═════════════════ Toast Notifikasi Melayang ═════════════════ -->
+  <div x-show="adaPesan" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4 pointer-events-none transition-all duration-200">
+    <div :class="kelasPesan" class="pointer-events-auto shadow-lg" role="alert">
+      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="flex-1 text-xs sm:text-sm font-semibold" x-text="pesan"></span>
+    </div>
+  </div>
+
+  <!-- ═════════════════ Top Header ═════════════════ -->
+  <header class="border-b-2 border-[#414868] bg-[#16161e] sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-md bg-[#24283b] border-2 border-[#7dcfff] flex items-center justify-center text-[#7dcfff] shadow-[2px_2px_0px_#16161e] shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-black tracking-wider uppercase font-mono text-white truncate">ESP32</h1>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1f2335] text-[#7dcfff] border border-[#414868]">DASAI MOCHI</span>
+          </div>
+          <p class="text-[10px] sm:text-xs font-mono tracking-widest text-[#9aa5ce] truncate">MICROCONTROLLER SYSTEM</p>
+        </div>
+      </div>
+
+      <!-- Header Action & Badges -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Live Online Status -->
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border-2 border-[#16161e] font-mono text-[11px] font-bold tracking-wider shadow-[2px_2px_0px_#16161e]"
+             :class="online ? 'bg-[#172a20] text-[#9ece6a] border-[#9ece6a]' : 'bg-[#2b1820] text-[#f7768e] border-[#f7768e]'">
+          <span class="w-2 h-2 rounded-full shrink-0" :class="online ? 'bg-[#9ece6a]' : 'bg-[#f7768e]'"></span>
+          <span x-text="teksOnline"></span>
+        </div>
+
+        <!-- Desktop Quick IP / SSID Pill -->
+        <div x-show="sudahLogin" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#414868] bg-[#24283b] font-mono text-[11px] text-[#9aa5ce]">
+          <svg class="w-3.5 h-3.5 text-[#7dcfff]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span x-text="ssidTeks"></span>
+          <span class="text-[#565f89]">&bull;</span>
+          <span class="text-white font-bold" x-text="ipTeks"></span>
+        </div>
+
+        <!-- Desktop Logout Button -->
+        <button x-show="sudahLogin" class="hidden lg:inline-flex nb-btn nb-btn-danger px-3 py-1 text-xs font-mono" @click="logout">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ═════════════════ TAMPILAN KETIKA BELUM LOGIN ═════════════════ -->
+  <div x-show="!sudahLogin" class="flex-1 w-full max-w-lg mx-auto px-4 py-6 sm:py-10 space-y-5">
+    
+    <!-- Kartu Jam Publik (Selalu terlihat untuk semua user di jaringan lokal) -->
+    <section class="nb-card-clock">
+      <div class="flex items-center justify-between text-xs mb-2">
+        <span class="nb-tag" x-text="hariTeks"></span>
+        <div class="flex items-center gap-1.5 nb-tag text-[#7dcfff]">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span x-text="labelSumber"></span>
+        </div>
+      </div>
+
+      <div class="py-3 my-1 bg-[#16161e] rounded-md border border-[#414868]/50 shadow-inner">
+        <p class="font-mono text-4xl sm:text-5xl font-black text-[#7dcfff] tracking-wider select-none text-center" x-text="jamTeks"></p>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t-2 border-[#414868] text-xs font-mono">
+        <span class="text-[#c0caf5]" x-text="tanggalTeks"></span>
+        <span class="nb-tag text-[#7aa2f7]" x-text="clock.zonaNama || 'UTC'"></span>
+      </div>
+    </section>
+
+    <!-- Setup Awal -->
+    <section class="nb-card space-y-4" x-show="perluSetup">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="nb-tag">SETUP AWAL</span>
+          <h2 class="text-base sm:text-lg font-black text-white mt-1">Aktivasi Perangkat</h2>
+          <p class="text-xs text-[#9aa5ce] mt-0.5">Masukkan kode aktivasi 6 digit dari Serial Monitor untuk membuat akun admin.</p>
+        </div>
+        <div class="p-2 rounded bg-[#16161e] border border-[#414868] text-[#7dcfff] shrink-0 ml-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">KODE AKTIVASI (SERIAL MONITOR)</label>
+          <input class="nb-input font-mono text-center tracking-widest text-lg font-bold" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" x-model="formSetup.kode">
+        </div>
+        <div>
+          <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD ADMIN BARU (MIN. 10 KARAKTER)</label>
+          <input class="nb-input" type="password" autocomplete="new-password" placeholder="Password admin baru" x-model="formSetup.password">
+        </div>
+        <div>
+          <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">KONFIRMASI PASSWORD ADMIN</label>
+          <input class="nb-input" type="password" autocomplete="new-password" placeholder="Ulangi password admin" x-model="formSetup.ulang">
+        </div>
+        <button class="nb-btn nb-btn-cyan w-full" @click="setup">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Selesaikan Setup Perangkat</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Login Admin -->
+    <section class="nb-card space-y-4" x-show="perluLogin">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="nb-tag">KEAMANAN</span>
+          <h2 class="text-base sm:text-lg font-black text-white mt-1">Masuk Administrator</h2>
+          <p class="text-xs text-[#9aa5ce] mt-0.5">Masukkan kata sandi admin untuk mengakses konfigurasi ESP32.</p>
+        </div>
+        <div class="p-2 rounded bg-[#16161e] border border-[#414868] text-[#7dcfff] shrink-0 ml-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD ADMINISTRATOR</label>
+          <input class="nb-input" type="password" autocomplete="current-password" placeholder="Password admin" x-model="formLogin.password">
+        </div>
+        <button class="nb-btn nb-btn-cyan w-full" @click="login">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          <span>Masuk ke Panel Kontrol</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ═════════════════ DASHBOARD TERBUKA (SUDAH LOGIN) ═════════════════ -->
+  <div x-show="sudahLogin" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+    <!-- ── NAVIGASI KHUSUS MOBILE & TABLET (< lg) ── -->
+    <div class="lg:hidden space-y-2 mb-4">
+      
+      <!-- Top Action Bar Mobile: Dropdown Hamburger & Logout -->
+      <div class="nb-nav-bar">
+        <button class="nb-btn nb-btn-secondary px-3 py-1.5 text-xs font-mono" @click="toggleMenu">
+          <svg x-show="!menuBuka" class="w-4 h-4 text-[#7dcfff]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg x-show="menuBuka" class="w-4 h-4 text-[#f7768e]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span class="font-bold text-white uppercase" x-text="tabAktifLabel"></span>
+          <svg class="w-3.5 h-3.5 text-[#9aa5ce]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <button class="nb-btn nb-btn-danger px-3 py-1.5 text-xs font-mono" @click="logout">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+
+      <!-- Quick Scroll Horizontal Tab Pills (1-Tap Navigasi Langsung di HP) -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <button class="nb-tab-pill" :class="tab === 'mochi' ? 'nb-tab-pill-active' : ''" data-tab="mochi" @click="pilihTab">
+          <span>Dasai Mochi</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'waktu' ? 'nb-tab-pill-active' : ''" data-tab="waktu" @click="pilihTab">
+          <span>Waktu &amp; NTP</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'tampilan' ? 'nb-tab-pill-active' : ''" data-tab="tampilan" @click="pilihTab">
+          <span>Layar OLED</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'wifi' ? 'nb-tab-pill-active' : ''" data-tab="wifi" @click="pilihTab">
+          <span>WiFi &amp; Hotspot</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'perangkat' ? 'nb-tab-pill-active' : ''" data-tab="perangkat" @click="pilihTab">
+          <span>Perangkat &amp; OTA</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'log' ? 'nb-tab-pill-active' : ''" data-tab="log" @click="pilihTab">
+          <span>Log Sistem</span>
+        </button>
+        <button class="nb-tab-pill" :class="tab === 'akun' ? 'nb-tab-pill-active' : ''" data-tab="akun" @click="pilihTab">
+          <span>Keamanan Akun</span>
+        </button>
+      </div>
+
+      <!-- Dropdown Menu Hamburger (Ketika Dibuka) -->
+      <div x-show="menuBuka" class="nb-menu-dropdown">
+        <button class="nb-nav-item" :class="tab === 'mochi' ? 'nb-nav-item-active' : ''" data-tab="mochi" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#7dcfff]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+            <circle cx="12" cy="5" r="2"></circle>
+            <path d="M12 7v4"></path>
+            <line x1="8" y1="15" x2="8" y2="17"></line>
+            <line x1="16" y1="15" x2="16" y2="17"></line>
+          </svg>
+          <span>Dasai Mochi</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'waktu' ? 'nb-nav-item-active' : ''" data-tab="waktu" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#7aa2f7]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Waktu &amp; NTP</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'tampilan' ? 'nb-nav-item-active' : ''" data-tab="tampilan" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#bb9af7]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Layar OLED</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'wifi' ? 'nb-nav-item-active' : ''" data-tab="wifi" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#9ece6a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span>WiFi &amp; Hotspot</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'perangkat' ? 'nb-nav-item-active' : ''" data-tab="perangkat" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#e0af68]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Info Perangkat &amp; OTA</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'log' ? 'nb-nav-item-active' : ''" data-tab="log" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#ff9e64]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+          <span>Log Sistem</span>
+        </button>
+        <button class="nb-nav-item" :class="tab === 'akun' ? 'nb-nav-item-active' : ''" data-tab="akun" @click="pilihTab">
+          <svg class="w-4 h-4 text-[#f7768e]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Keamanan Akun</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ── GRID UTAMA: DESKTOP DUAL-COLUMN LAYOUT (lg: 2 Kolom, mobile: 1 Kolom) ── -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ── SIDEBAR KIRI (DESKTOP ONLY: Jam, Menu Vertikal, Status Ringkas) ── -->
+      <aside class="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4 sticky lg:top-20">
+
+        <!-- Kartu Jam Sidebar -->
+        <section class="nb-card-clock">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="nb-tag" x-text="hariTeks"></span>
+            <div class="flex items-center gap-1.5 nb-tag text-[#7dcfff]">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span x-text="labelSumber"></span>
+            </div>
+          </div>
+
+          <div class="py-3 my-1 bg-[#16161e] rounded-md border border-[#414868]/50 shadow-inner">
+            <p class="font-mono text-3xl xl:text-4xl font-black text-[#7dcfff] tracking-wider select-none text-center" x-text="jamTeks"></p>
+          </div>
+
+          <div class="flex items-center justify-between pt-2.5 border-t-2 border-[#414868] text-xs font-mono">
+            <span class="text-[#c0caf5]" x-text="tanggalTeks"></span>
+            <span class="nb-tag text-[#7aa2f7]" x-text="clock.zonaNama || 'UTC'"></span>
+          </div>
+        </section>
+
+        <!-- Menu Navigasi Vertikal Sidebar -->
+        <nav class="nb-card p-2 space-y-1">
+          <div class="px-3 py-1.5 text-[10px] font-mono font-bold tracking-widest text-[#9aa5ce] uppercase border-b border-[#414868] mb-1">
+            NAVIGASI SISTEM
+          </div>
+
+          <button class="nb-nav-item" :class="tab === 'mochi' ? 'nb-nav-item-active' : ''" data-tab="mochi" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#7dcfff]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+              <circle cx="12" cy="5" r="2"></circle>
+              <path d="M12 7v4"></path>
+            </svg>
+            <span class="flex-1">Dasai Mochi</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#7dcfff]" x-show="tab === 'mochi'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'waktu' ? 'nb-nav-item-active' : ''" data-tab="waktu" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#7aa2f7]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span class="flex-1">Waktu &amp; NTP</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#7aa2f7]" x-show="tab === 'waktu'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'tampilan' ? 'nb-nav-item-active' : ''" data-tab="tampilan" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#bb9af7]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span class="flex-1">Layar OLED</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#bb9af7]" x-show="tab === 'tampilan'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'wifi' ? 'nb-nav-item-active' : ''" data-tab="wifi" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#9ece6a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+              <line x1="12" y1="20" x2="12.01" y2="20"></line>
+            </svg>
+            <span class="flex-1">WiFi &amp; Hotspot</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#9ece6a]" x-show="tab === 'wifi'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'perangkat' ? 'nb-nav-item-active' : ''" data-tab="perangkat" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#e0af68]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span class="flex-1">Perangkat &amp; OTA</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#e0af68]" x-show="tab === 'perangkat'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'log' ? 'nb-nav-item-active' : ''" data-tab="log" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#ff9e64]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            <span class="flex-1">Log Sistem</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#ff9e64]" x-show="tab === 'log'"></span>
+          </button>
+
+          <button class="nb-nav-item" :class="tab === 'akun' ? 'nb-nav-item-active' : ''" data-tab="akun" @click="pilihTab">
+            <svg class="w-4 h-4 text-[#f7768e]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span class="flex-1">Keamanan Akun</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#f7768e]" x-show="tab === 'akun'"></span>
+          </button>
+        </nav>
+
+        <!-- Widget Telemetri Singkat -->
+        <div class="nb-card p-3 space-y-2">
+          <div class="text-[10px] font-mono font-bold tracking-widest text-[#9aa5ce] uppercase border-b border-[#414868] pb-1">
+            STATUS HARDWARE
+          </div>
+          <div class="space-y-1 text-xs font-mono">
+            <div class="flex justify-between items-center text-[#9aa5ce]">
+              <span>WiFi Mode:</span>
+              <span class="text-white font-bold" x-text="wifiModeBadge"></span>
+            </div>
+            <div class="flex justify-between items-center text-[#9aa5ce]">
+              <span>Alamat IP:</span>
+              <span class="text-[#7dcfff] font-bold" x-text="ipTeks"></span>
+            </div>
+            <div class="flex justify-between items-center text-[#9aa5ce]">
+              <span>Layar OLED:</span>
+              <span class="font-bold" :class="status.oled ? 'text-[#9ece6a]' : 'text-[#f7768e]'" x-text="oledTeks"></span>
+            </div>
+            <div class="flex justify-between items-center text-[#9aa5ce]">
+              <span>Modul RTC:</span>
+              <span class="text-[#7aa2f7] font-bold" x-text="rtcTeks"></span>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- ── JAM PUBLIK KHUSUS MOBILE TAMPIL DI ATAS KONTEN (< lg) ── -->
+      <div class="block lg:hidden">
+        <section class="nb-card-clock">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="nb-tag" x-text="hariTeks"></span>
+            <div class="flex items-center gap-1.5 nb-tag text-[#7dcfff]">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span x-text="labelSumber"></span>
+            </div>
+          </div>
+
+          <div class="py-2.5 my-1 bg-[#16161e] rounded-md border border-[#414868]/50 shadow-inner">
+            <p class="font-mono text-4xl sm:text-5xl font-black text-[#7dcfff] tracking-wider select-none text-center" x-text="jamTeks"></p>
+          </div>
+
+          <div class="flex items-center justify-between pt-2.5 border-t-2 border-[#414868] text-xs font-mono">
+            <span class="text-[#c0caf5]" x-text="tanggalTeks"></span>
+            <span class="nb-tag text-[#7aa2f7]" x-text="clock.zonaNama || 'UTC'"></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- ── KONTEN TAB UTAMA (lg:col-span-8 xl:col-span-9) ── -->
+      <main class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+
+        <!-- ═══════════ Tab 1: Dasai Mochi ═══════════ -->
+        <div x-show="tabMochi" class="space-y-5">
+
+          <!-- Pilihan Karakter Dasai Mochi -->
+          <section class="nb-card space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="nb-tag">PET ENGINE</span>
+                <h3 class="text-base sm:text-lg font-black text-white mt-1">Karakter Dasai Mochi</h3>
+                <p class="text-xs text-[#9aa5ce] mt-0.5">Pilih ekspresi Dasai Mochi untuk layar OLED (atau tekan singkat tombol BOOT ESP32).</p>
+              </div>
+              <div class="p-2 rounded bg-[#16161e] border border-[#414868] text-[#7dcfff] shrink-0 ml-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                  <circle cx="12" cy="5" r="2"></circle>
+                  <path d="M12 7v4"></path>
+                </svg>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+              <!-- Mochi Klasik -->
+              <button class="nb-mochi-card" :class="mochi.type === 0 ? 'nb-mochi-card-active' : ''" @click="pilihMochi(0)">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="nb-mochi-avatar-box flex-1">( ◕ ‿ ◕ )</div>
+                  <span class="nb-tag text-[#7dcfff] border-[#7dcfff] shrink-0" x-show="mochi.type === 0">AKTIF</span>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">Mochi Klasik</div>
+                  <div class="text-xs text-[#9aa5ce] mt-0.5">Helm bulat Dasai, mata anime berkilau &amp; senyum imut</div>
+                </div>
+              </button>
+
+              <!-- Neko Mochi -->
+              <button class="nb-mochi-card" :class="mochi.type === 1 ? 'nb-mochi-card-active' : ''" @click="pilihMochi(1)">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="nb-mochi-avatar-box flex-1">( ^ ₃ ^ )</div>
+                  <span class="nb-tag text-[#7dcfff] border-[#7dcfff] shrink-0" x-show="mochi.type === 1">AKTIF</span>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">Neko Mochi</div>
+                  <div class="text-xs text-[#9aa5ce] mt-0.5">Telinga kucing manis, kumis imut &amp; ekspresi ceria</div>
+                </div>
+              </button>
+
+              <!-- Cool Mochi -->
+              <button class="nb-mochi-card" :class="mochi.type === 2 ? 'nb-mochi-card-active' : ''" @click="pilihMochi(2)">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="nb-mochi-avatar-box flex-1">( ■ ◡ ■ )</div>
+                  <span class="nb-tag text-[#7dcfff] border-[#7dcfff] shrink-0" x-show="mochi.type === 2">AKTIF</span>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">Cool Mochi</div>
+                  <div class="text-xs text-[#9aa5ce] mt-0.5">Kacamata hitam retro wayfarer &amp; senyum miring keren</div>
+                </div>
+              </button>
+
+              <!-- Sleepy Mochi -->
+              <button class="nb-mochi-card" :class="mochi.type === 3 ? 'nb-mochi-card-active' : ''" @click="pilihMochi(3)">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="nb-mochi-avatar-box flex-1">( - ‿ - ) z</div>
+                  <span class="nb-tag text-[#7dcfff] border-[#7dcfff] shrink-0" x-show="mochi.type === 3">AKTIF</span>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">Sleepy Mochi</div>
+                  <div class="text-xs text-[#9aa5ce] mt-0.5">Mata terpejam santai, nafas pelan &amp; partikel Zzz</div>
+                </div>
+              </button>
+
+              <!-- Mochi Auto (Mood Berdasarkan Waktu) -->
+              <button class="nb-mochi-card" :class="mochi.type === 4 ? 'nb-mochi-card-active' : ''" @click="pilihMochi(4)">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="nb-mochi-avatar-box flex-1">( ★ ‿ ★ )</div>
+                  <span class="nb-tag text-[#7dcfff] border-[#7dcfff] shrink-0" x-show="mochi.type === 4">AKTIF</span>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">Mochi Auto</div>
+                  <div class="text-xs text-[#9aa5ce] mt-0.5">Ekspresi berubah otomatis sesuai waktu hari 🌅→🌙</div>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Pengaturan Mode Layar OLED -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">OLED DISPLAY</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Mode Tampilan Layar</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Pilih tampilan antarmuka utama pada modul display SSD1306.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+              <!-- Dasai Mochi -->
+              <button class="nb-mode-card" :class="modeOledMochi ? 'nb-mode-card-active' : ''" @click="toggleModeLayar(0)">
+                <div class="w-10 h-10 rounded bg-[#16161e] border-2 border-[#414868] flex items-center justify-center text-[#7dcfff]">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                    <circle cx="12" cy="5" r="2"></circle>
+                    <path d="M12 7v4"></path>
+                  </svg>
+                </div>
+                <span class="text-sm font-bold text-white">Dasai Mochi</span>
+                <span class="text-xs text-[#9aa5ce]">Karakter Mochi + Jam Mini</span>
+                <span class="nb-tag text-[#7dcfff]" x-show="modeOledMochi">AKTIF DI OLED</span>
+              </button>
+
+              <!-- Jam Digital Penuh -->
+              <button class="nb-mode-card" :class="mochi.mode === 1 ? 'nb-mode-card-active' : ''" @click="toggleModeLayar(1)">
+                <div class="w-10 h-10 rounded bg-[#16161e] border-2 border-[#414868] flex items-center justify-center text-[#7aa2f7]">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </div>
+                <span class="text-sm font-bold text-white">Jam Digital Penuh</span>
+                <span class="text-xs text-[#9aa5ce]">Waktu Besar, Detik &amp; Tanggal</span>
+                <span class="nb-tag text-[#7aa2f7]" x-show="mochi.mode === 1">AKTIF DI OLED</span>
+              </button>
+
+              <!-- Split Screen -->
+              <button class="nb-mode-card" :class="mochi.mode === 2 ? 'nb-mode-card-active' : ''" @click="toggleModeLayar(2)">
+                <div class="w-10 h-10 rounded bg-[#16161e] border-2 border-[#414868] flex items-center justify-center text-[#bb9af7]">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="18" rx="2"></rect>
+                    <line x1="12" y1="3" x2="12" y2="21"></line>
+                  </svg>
+                </div>
+                <span class="text-sm font-bold text-white">Split Mochi + Jam</span>
+                <span class="text-xs text-[#9aa5ce]">Karakter Mochi kiri &amp; Jam kanan</span>
+                <span class="nb-tag text-[#bb9af7]" x-show="mochi.mode === 2">AKTIF DI OLED</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Pesan Berjalan (Marquee) OLED -->
+          <section class="nb-card space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="nb-tag">MARQUEE OLED</span>
+                <h3 class="text-base sm:text-lg font-black text-white mt-1">Pesan Berjalan OLED</h3>
+                <p class="text-xs text-[#9aa5ce] mt-0.5">Kirim teks yang akan berjalan di baris bawah layar OLED. Kosongkan untuk menghapus.</p>
+              </div>
+              <div class="p-2 rounded bg-[#16161e] border border-[#414868] text-[#bb9af7] shrink-0 ml-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">TEKS PESAN (MAKS. 80 KARAKTER)</label>
+                <input class="nb-input font-mono" type="text" maxlength="80" placeholder="Contoh: Semangat UTS! Hafidz 2024" x-model="formMarquee.text">
+              </div>
+
+              <!-- Pengaturan Kecepatan Berjalan Teks -->
+              <div class="p-3 rounded bg-[#16161e] border border-[#414868] space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-bold font-mono text-[#9aa5ce]">KECEPATAN BERJALAN TEKS</label>
+                  <span class="text-xs font-mono font-bold text-[#7dcfff]" x-text="marqueeSpeedLabel"></span>
+                </div>
+                <input class="w-full accent-[#7dcfff] cursor-pointer" type="range" min="15" max="120" step="5" x-model.number="formMarquee.speed" @change="ubahKecepatanSlider">
+                <div class="flex justify-between items-center text-[10px] font-mono text-[#565f89]">
+                  <span>⚡ Cepat (15ms)</span>
+                  <span>Normal (50ms)</span>
+                  <span>Santai (120ms) 🐢</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  <button type="button" class="nb-btn nb-btn-secondary py-1 px-2 text-[11px] font-mono" :class="formMarquee.speed === 25 ? 'border-[#7dcfff] text-[#7dcfff]' : ''" @click="setMarqueeSpeed(25)">Cepat</button>
+                  <button type="button" class="nb-btn nb-btn-secondary py-1 px-2 text-[11px] font-mono" :class="formMarquee.speed === 50 ? 'border-[#7dcfff] text-[#7dcfff]' : ''" @click="setMarqueeSpeed(50)">Normal</button>
+                  <button type="button" class="nb-btn nb-btn-secondary py-1 px-2 text-[11px] font-mono" :class="formMarquee.speed === 90 ? 'border-[#7dcfff] text-[#7dcfff]' : ''" @click="setMarqueeSpeed(90)">Santai</button>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded bg-[#16161e] border border-[#414868] text-xs font-mono text-[#9aa5ce]" x-show="marqueeAktif">
+                <span>Teks aktif: </span><span class="text-[#bb9af7]" x-text="marqueeAktif"></span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button class="nb-btn nb-btn-cyan flex-1" @click="kirimMarquee">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                  <span>Kirim ke OLED</span>
+                </button>
+                <button class="nb-btn nb-btn-secondary flex-1" @click="hapusMarquee">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                  <span>Hapus Pesan</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Live OLED Preview -->
+          <section class="nb-card space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="nb-tag">LIVE PREVIEW</span>
+                <h3 class="text-base sm:text-lg font-black text-white mt-1">Pratinjau Layar OLED Live</h3>
+                <p class="text-xs text-[#9aa5ce] mt-0.5">Cermin real-time tampilan yang sedang berjalan pada modul OLED fisik.</p>
+              </div>
+              <button class="nb-btn nb-btn-secondary px-3 py-1 text-xs font-mono shrink-0" @click="toggleOledPreview">
+                <span x-text="oledPreviewAktif ? 'Berhenti' : 'Mulai Live'"></span>
+              </button>
+            </div>
+            <div class="flex justify-center">
+              <div class="relative">
+                <div class="absolute inset-0 rounded-lg bg-gradient-to-b from-[#1a2033] to-[#0d1117] blur-sm opacity-60 scale-105"></div>
+                <div class="relative p-3 bg-[#0a0a0a] border-4 border-[#2a2a2a] rounded-xl shadow-2xl">
+                  <canvas id="oled-canvas" width="384" height="192" class="nb-oled-screen border border-[#1a1a1a]"></canvas>
+                  <div class="mt-2 flex items-center justify-between text-[10px] font-mono text-[#444]">
+                    <span>SSD1306 128×64</span>
+                    <span x-show="oledPreviewAktif" class="text-[#9ece6a] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#9ece6a] inline-block"></span>LIVE</span>
+                    <span x-show="!oledPreviewAktif" class="text-[#565f89]">PAUSED</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ═══════════ Tab 2: Waktu & NTP ═══════════ -->
+        <div x-show="tabWaktu" class="space-y-5">
+
+          <!-- Atur Waktu Manual -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">MANUAL RTC</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Atur Waktu Manual</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Setel jam internal RTC langsung tanpa membutuhkan koneksi internet.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">TANGGAL</label>
+                <input class="nb-input" type="date" x-model="form.tanggal">
+              </div>
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">WAKTU (HH:MM:SS)</label>
+                <input class="nb-input" type="time" step="1" x-model="form.waktu">
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button class="nb-btn nb-btn-cyan flex-1" @click="aturManual">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Terapkan Manual</span>
+              </button>
+              <button class="nb-btn nb-btn-secondary flex-1" @click="aturDariHp">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+                <span>Sinkron Jam Perangkat Ini</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- NTP & Zona Waktu -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">NTP &amp; TIMEZONE</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Pengaturan NTP &amp; Zona Waktu</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Konfigurasi sinkronisasi internet pool NTP dan format tampilan wilayah Indonesia.</p>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Format 24 Jam -->
+              <label class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 border-b-2 border-[#414868] cursor-pointer">
+                <div>
+                  <span class="text-sm font-bold text-white">Format 24 Jam</span>
+                  <p class="text-xs text-[#9aa5ce]">Nonaktifkan untuk format AM / PM 12 jam</p>
+                </div>
+                <input type="checkbox" class="nb-checkbox shrink-0" x-model="form.format24h">
+              </label>
+
+              <!-- Zona Waktu -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 border-b-2 border-[#414868]">
+                <div>
+                  <span class="text-sm font-bold text-white">Zona Waktu</span>
+                  <p class="text-xs text-[#9aa5ce]">Standar waktu wilayah Indonesia</p>
+                </div>
+                <select class="nb-input sm:w-auto py-1.5 px-3 text-sm font-mono shrink-0" x-model.number="form.zona">
+                  <option value="0">WIB (UTC+7)</option>
+                  <option value="1">WITA (UTC+8)</option>
+                  <option value="2">WIT (UTC+9)</option>
+                </select>
+              </div>
+
+              <!-- NTP Server -->
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">SERVER NTP INTERNET</label>
+                <input class="nb-input font-mono" type="text" maxlength="60" placeholder="id.pool.ntp.org" x-model="form.ntp">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+              <button class="nb-btn nb-btn-cyan w-full" @click="simpanWaktu">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Simpan Pengaturan Waktu</span>
+              </button>
+              <button class="nb-btn nb-btn-secondary w-full" @click="sinkron" :disabled="tidakBisaSinkron">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span>Sinkron NTP Sekarang</span>
+              </button>
+            </div>
+
+            <div class="p-2.5 rounded bg-[#16161e] border border-[#414868] text-center">
+              <p class="text-xs text-[#9aa5ce] font-mono" x-text="ketSinkron"></p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ═══════════ Tab 3: Layar OLED ═══════════ -->
+        <div x-show="tabTampilan" class="space-y-5">
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">HARDWARE DISPLAY</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Konfigurasi Layar OLED</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5" x-show="tanpaOled">OLED belum terdeteksi pada bus I2C. Pengaturan tetap tersimpan di memori perangkat.</p>
+              <p class="text-xs text-[#9aa5ce] mt-0.5" x-show="!tanpaOled">Atur kontras kecerahan, orientasi layar, dan proteksi burn-in modul SSD1306.</p>
+            </div>
+
+            <div class="space-y-4">
+              <!-- Kontras / Kecerahan -->
+              <div class="p-3.5 rounded bg-[#16161e] border-2 border-[#414868] space-y-2">
+                <div class="flex justify-between items-center text-sm">
+                  <span class="font-bold text-white">Tingkat Kontras (0-255)</span>
+                  <span class="nb-tag text-[#7dcfff]" x-text="form.kontras"></span>
+                </div>
+                <input class="nb-range" type="range" min="0" max="255" x-model.number="form.kontras">
+              </div>
+
+              <!-- Putar Layar -->
+              <label class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 border-b-2 border-[#414868] cursor-pointer">
+                <div>
+                  <span class="text-sm font-bold text-white">Putar Layar 180°</span>
+                  <p class="text-xs text-[#9aa5ce]">Balik orientasi layar jika modul fisik terpasang terbalik</p>
+                </div>
+                <input type="checkbox" class="nb-checkbox shrink-0" x-model="form.balik">
+              </label>
+
+              <!-- Mode Malam Otomatis -->
+              <label class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 border-b-2 border-[#414868] cursor-pointer">
+                <div>
+                  <span class="text-sm font-bold text-white">Mode Malam Otomatis</span>
+                  <p class="text-xs text-[#9aa5ce]">Redupkan atau matikan layar pada jam istirahat untuk memperpanjang usia OLED</p>
+                </div>
+                <input type="checkbox" class="nb-checkbox shrink-0" x-model="form.malamAktif">
+              </label>
+
+              <!-- Rentang Waktu & Aksi Mode Malam -->
+              <div class="p-3.5 rounded bg-[#16161e] border border-[#414868] space-y-3">
+                <div class="text-xs font-mono font-bold text-[#9aa5ce] uppercase tracking-wider">
+                  JADWAL PROTEKSI MALAM
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">MULAI JAM (0-23)</label>
+                    <input class="nb-input font-mono" type="number" min="0" max="23" x-model.number="form.malamMulai">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">SELESAI JAM (0-23)</label>
+                    <input class="nb-input font-mono" type="number" min="0" max="23" x-model.number="form.malamSelesai">
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#414868]">
+                  <div>
+                    <span class="text-sm font-bold text-white">Aksi Saat Mode Malam</span>
+                    <p class="text-xs text-[#9aa5ce]">Tindakan yang diambil saat jam malam tiba</p>
+                  </div>
+                  <select class="nb-input sm:w-auto py-1.5 px-3 text-sm font-mono shrink-0" x-model.number="form.malamAksi">
+                    <option value="0">Redupkan Layar</option>
+                    <option value="1">Matikan Layar Penuh</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button class="nb-btn nb-btn-cyan w-full" @click="simpanTampilan">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Simpan Pengaturan Layar</span>
+            </button>
+          </section>
+        </div>
+
+        <!-- ═══════════ Tab 4: WiFi & Hotspot ═══════════ -->
+        <div x-show="tabWifi" class="space-y-5">
+
+          <!-- Hotspot ESP32 (AP) -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">ACCESS POINT</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Hotspot ESP32 (Mode AP)</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Konfigurasi nama SSID dan kata sandi hotspot darurat langsung dari mikrokontroler.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">NAMA HOTSPOT (SSID)</label>
+                <input class="nb-input font-mono" type="text" maxlength="32" autocomplete="off" placeholder="JOSJIS" x-model="formAp.ssid">
+              </div>
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD (MIN. 8 KARAKTER)</label>
+                <input class="nb-input font-mono" type="password" maxlength="63" autocomplete="off" placeholder="Min. 8 karakter" x-model="formAp.pass">
+              </div>
+            </div>
+            <button class="nb-btn nb-btn-cyan w-full" @click="simpanAp">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              </svg>
+              <span>Simpan Hotspot &amp; Restart</span>
+            </button>
+          </section>
+
+          <!-- WiFi Internet (STA) -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">STATION MODE</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Sambung ke WiFi Internet</h3>
+              <div class="mt-1.5 p-2.5 rounded bg-[#16161e] border border-[#414868]">
+                <p class="text-xs text-[#7dcfff] font-mono" x-text="wifiTeks"></p>
+              </div>
+            </div>
+
+              <button type="button" class="nb-btn nb-btn-secondary w-full" @click="pindai" :disabled="memindai">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span x-text="teksPindai"></span>
+              </button>
+
+              <!-- Daftar Hasil Scan -->
+              <div class="space-y-1.5 max-h-48 overflow-y-auto nb-scrollable p-2 rounded bg-[#16161e] border-2 border-[#414868]" x-show="adaJaringan">
+                <template x-for="n in jaringan" :key="n.ssid">
+                  <button type="button" class="w-full flex justify-between items-center gap-2 px-3 py-2 rounded bg-[#24283b] hover:bg-[#2e354f] border border-[#414868] text-xs font-mono text-left transition cursor-pointer" :data-ssid="n.ssid" @click="pilihJaringan">
+                    <span class="font-bold text-white truncate" x-text="n.ssid"></span>
+                    <span class="text-[#7dcfff] shrink-0 text-[11px]" x-text="n.label"></span>
+                  </button>
+                </template>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">NAMA WIFI (SSID TARGET)</label>
+                  <input class="nb-input font-mono" type="text" maxlength="32" autocomplete="off" placeholder="Pilih dari scan atau ketik" x-model="form.ssid">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD WIFI</label>
+                  <input class="nb-input font-mono" type="password" maxlength="63" autocomplete="off" placeholder="Kosongkan jika terbuka" x-model="form.pass">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button class="nb-btn nb-btn-cyan w-full" @click="simpanWifi">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  </svg>
+                  <span>Sambungkan &amp; Restart</span>
+                </button>
+                <button class="nb-btn nb-btn-danger w-full" @click="lupakanWifi">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                  <span>Lupakan WiFi</span>
+                </button>
+              </div>
+
+              <p class="text-xs text-[#565f89] font-mono text-center">Modul ESP32 beroperasi eksklusif pada pita frekuensi WiFi 2.4 GHz.</p>
+          </section>
+
+        </div>
+
+        <!-- ═══════════ Tab 5: Info Perangkat & OTA ═══════════ -->
+        <div x-show="tabPerangkat" class="space-y-5">
+
+          <!-- Status Hardware -->
+          <section class="nb-card space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="nb-tag">HARDWARE TELEMETRY</span>
+                <h3 class="text-base sm:text-lg font-black text-white mt-1">Diagnostik Perangkat ESP32</h3>
+              </div>
+              <button class="nb-btn nb-btn-secondary px-3 py-1 text-xs font-mono shrink-0" @click="muatPerangkat">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span>Perbarui</span>
+              </button>
+            </div>
+
+            <!-- KPI Ringkasan Metrik -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="nb-kpi-card">
+                <span class="text-[10px] font-mono text-[#9aa5ce]">CHIP</span>
+                <span class="text-xs font-mono font-bold text-white truncate" x-text="chipRingkas"></span>
+              </div>
+              <div class="nb-kpi-card">
+                <span class="text-[10px] font-mono text-[#9aa5ce]">FREE HEAP</span>
+                <span class="text-xs font-mono font-bold text-[#9ece6a] truncate" x-text="heapRingkas"></span>
+              </div>
+              <div class="nb-kpi-card">
+                <span class="text-[10px] font-mono text-[#9aa5ce]">FLASH</span>
+                <span class="text-xs font-mono font-bold text-[#7dcfff] truncate" x-text="flashRingkas"></span>
+              </div>
+              <div class="nb-kpi-card">
+                <span class="text-[10px] font-mono text-[#9aa5ce]">UPTIME</span>
+                <span class="text-xs font-mono font-bold text-[#e0af68] truncate" x-text="uptimeRingkas"></span>
+              </div>
+            </div>
+
+            <!-- Tabel Detail Diagnostik -->
+            <div class="divide-y-2 divide-[#414868] border-t-2 border-[#414868] pt-1">
+              <template x-for="b in barisPerangkat" :key="b.k">
+                <div class="nb-diag-row">
+                  <span class="text-xs font-bold font-mono text-[#9aa5ce] shrink-0" x-text="b.k"></span>
+                  <span class="font-mono text-xs text-white text-right ml-3 break-all" x-text="b.v"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- OTA Firmware Update -->
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">WIRELESS FLASH</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Pembaruan Firmware OTA</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Aktifkan OTA nirkabel selama 10 menit untuk upload firmware baru langsung lewat jaringan WiFi.</p>
+            </div>
+
+            <div class="p-3.5 rounded bg-[#16161e] border-2 border-[#7dcfff] space-y-1.5" x-show="adaOtaPass">
+              <p class="text-xs font-mono text-[#9aa5ce]" x-text="otaInfo"></p>
+              <p class="font-mono text-2xl font-black tracking-widest text-[#7dcfff]" x-text="otaPass"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button class="nb-btn nb-btn-cyan w-full" @click="otaAktifkan">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Aktifkan OTA</span>
+              </button>
+              <button class="nb-btn nb-btn-secondary w-full" @click="otaMatikan">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span>Matikan OTA</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Zona Bahaya / Reset -->
+          <section class="nb-card-danger space-y-4">
+            <div>
+              <span class="nb-tag nb-tag-red">CRITICAL ZONE</span>
+              <h3 class="text-base sm:text-lg font-black text-[#f7768e] mt-1">Restart &amp; Reset Pabrik</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Tindakan pemeliharaan sistem dan penghapusan konfigurasi memori flash.</p>
+            </div>
+
+            <div class="space-y-3.5">
+              <button class="nb-btn nb-btn-secondary w-full" @click="reboot">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span>Restart ESP32</span>
+              </button>
+
+              <div class="border-t-2 border-[#414868] pt-3.5 space-y-2.5">
+                <label class="block text-xs font-bold font-mono text-[#f7768e]">KONFIRMASI RESET PABRIK (MASUKKAN PASSWORD ADMIN)</label>
+                <input class="nb-input font-mono" type="password" autocomplete="off" placeholder="Password admin" x-model="form.resetPass">
+                <button class="nb-btn nb-btn-danger w-full" @click="resetPabrik">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                  <span>Reset ke Setelan Pabrik</span>
+                </button>
+                <p class="text-xs text-[#565f89] font-mono">Semua data SSID WiFi tersimpan, kata sandi admin, dan konfigurasi OLED/RTC akan dihapus.</p>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ═══════════ Tab 6: Log Sistem ═══════════ -->
+        <div x-show="tabLog" class="space-y-5">
+          <section class="nb-card space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="nb-tag">EVENT LOG</span>
+                <h3 class="text-base sm:text-lg font-black text-white mt-1">Log Kejadian Perangkat</h3>
+                <p class="text-xs text-[#9aa5ce] mt-0.5">Catatan operasional dan kejadian firmware pada perangkat ESP32.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="nb-tag text-[#7dcfff]" x-text="logCount + ' EVENT'"></span>
+                <button class="nb-btn nb-btn-secondary px-3 py-1 text-xs font-mono shrink-0" @click="muatLog">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                  <span>Perbarui</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="nb-log-container nb-scrollable">
+              <template x-for="e in logTampil" :key="e.id">
+                <div class="nb-log-entry">
+                  <span class="text-[#7dcfff] whitespace-nowrap font-bold shrink-0" x-text="e.waktu"></span>
+                  <span class="text-[#c0caf5] text-right break-all flex-1" x-text="e.msg"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+
+        <!-- ═══════════ Tab 7: Keamanan Akun ═══════════ -->
+        <div x-show="tabAkun" class="space-y-5">
+          <section class="nb-card space-y-4">
+            <div>
+              <span class="nb-tag">CREDENTIALS</span>
+              <h3 class="text-base sm:text-lg font-black text-white mt-1">Ganti Password Administrator</h3>
+              <p class="text-xs text-[#9aa5ce] mt-0.5">Panjang kata sandi 10 sampai 64 karakter. Seluruh sesi login aktif akan dihentikan secara otomatis setelah pergantian.</p>
+            </div>
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD SAAT INI</label>
+                <input class="nb-input" type="password" autocomplete="current-password" placeholder="Password saat ini" x-model="formAkun.current">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">PASSWORD BARU (10-64 KARAKTER)</label>
+                  <input class="nb-input" type="password" autocomplete="new-password" placeholder="Password baru" x-model="formAkun.baru">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold font-mono text-[#9aa5ce] mb-1">KONFIRMASI PASSWORD BARU</label>
+                  <input class="nb-input" type="password" autocomplete="new-password" placeholder="Ulangi password baru" x-model="formAkun.ulang">
+                </div>
+              </div>
+              <button class="nb-btn nb-btn-cyan w-full" @click="ubahPassword">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                </svg>
+                <span>Simpan Password Baru</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <!-- ═════════════════ Footer ═════════════════ -->
+  <footer class="pt-6 pb-8 text-center space-y-1.5 border-t-2 border-[#414868] mt-8 bg-[#16161e]">
+    <p class="text-xs font-mono text-[#9aa5ce] px-4" x-text="footerTeks"></p>
+    <p class="text-[11px] font-mono text-[#565f89] tracking-wider">ORGANISASI DAN ARSITEKTUR KOMPUTER &bull; UTS PROJECT</p>
+  </footer>
+
+</div>
+</body>
+</html>

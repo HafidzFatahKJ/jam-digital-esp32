@@ -1,0 +1,18 @@
+{
+  "name": "jam-digital-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "css": "tailwindcss -i web/src/input.css -o web/dist/app.css --minify",
+    "build:web": "npm run css && node scripts/build-web.mjs",
+    "audit:deps": "npm audit --omit=dev"
+  },
+  "dependencies": {
+    "@alpinejs/csp": "^3"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4",
+    "tailwindcss": "^4"
+  }
+}
+
